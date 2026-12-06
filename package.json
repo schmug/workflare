@@ -1,0 +1,9 @@
+{
+  "name": "workflare",
+  "private": true,
+  "packageManager": "pnpm@10.33.2",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "ci": "bash scripts/no-subscription-oauth.sh && bash scripts/principal-setters.sh && node scripts/previews-bindings.mjs && node scripts/lint-wrangler.mjs && node --test scripts/*.test.mjs && pnpm -r --if-present run typecheck && pnpm -r --if-present run test"
+  }
+}

@@ -1,0 +1,4 @@
+# spikes/ are standalone throwaway harnesses and stay out of the workspace.
+packages:
+  - apps/*
+  - packages/*

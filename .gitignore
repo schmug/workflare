@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+spikes/*/runs/
+spikes/*/.spike-key
+spikes/*/.base-url
+apps/workflare/e2e/.auth/
+playwright-report/
+test-results/

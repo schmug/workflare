@@ -1,0 +1,12 @@
+{
+  // Spike 5 (issue #82). Tests only, under vitest-pool-workers; never deployed.
+  "name": "wf-spike-yjs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [
+    { "name": "DOC", "class_name": "DocDO" },
+    { "name": "AGENT", "class_name": "AgentPeer" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocDO", "AgentPeer"] }]
+}

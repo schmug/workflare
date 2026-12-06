@@ -1,0 +1,91 @@
+{
+  // wf-app: the one main Worker (ADR-1). Not deployed yet; the first deploy waits on Schmug.
+  "name": "wf-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // traces default off in production (issue #79): Workers Traces' per-event cost isn't confirmed from here (no web
+  // access this session), so turning it on for every real room waits on Schmug; previews.observability below turns
+  // it on there instead, since a preview is disposable and that's where the trace evidence for #79 comes from.
+  "observability": { "enabled": true },
+  // The React front end (web/, built by `pnpm build`). Room, /me and health routes always reach the Worker first.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/rooms", "/rooms/*", "/me", "/health", "/passkeys", "/passkeys/*"]
+  },
+  // Cloudflare Access application for wf-app (M1 runs on Schmug's personal account). Empty = not configured: every
+  // room route fails closed (503). Neither value is a secret: the AUD tag rides in every Access JWT.
+  // ACCESS_SERVICE_TOKENS lists the Access service-token Client IDs (comma-separated) that sign in as test members
+  // (access.ts). Previews only: it stays empty here, and scripts/previews-bindings.mjs fails CI if it isn't.
+  // WF_FIXTURES "1" turns on /rooms/:id/fixture, the Friday replay (FixtureDO, issue #36). Dev and preview only: set it in
+  // .dev.vars or a preview's vars, never here.
+  // AIG_GATEWAY_ID names the AI Gateway every model call goes through (packages/ai). Empty = not configured: AgentDO's
+  // model call fails and its run stops. The gateway is created by Schmug before the first deploy. AI_PROVIDER
+  // "anthropic" switches to Anthropic by BYOK through the gateway, which also needs AIG_ACCOUNT_ID and the AIG_TOKEN
+  // secret; empty = Workers AI. AI_MODEL empty = the provider's default in packages/ai.
+  // LARK_TOOLS "1" offers Lark its request_decision tool (issue #88), here and in previews. "" turns it off: Lark then
+  // answers in text only.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ACCESS_SERVICE_TOKENS": "",
+    "WF_FIXTURES": "",
+    "AIG_GATEWAY_ID": "wf-app",
+    "AIG_ACCOUNT_ID": "",
+    "AI_PROVIDER": "",
+    "AI_MODEL": "",
+    "LARK_TOOLS": "1",
+    // WebAuthn RP ID for passkey step-up (issue #84), final (Schmug, 2026-10-04): it covers every preview host too.
+    // Empty = step-up routes answer 503 and tier 1+ decisions can't be approved.
+    "WF_RP_ID": "work.cortech.online"
+  },
+  // Workers AI, reached only through the gateway above (issue #38).
+  "ai": { "binding": "AI" },
+  // Room heads anchored every 5 min (ADR-3 Anchoring, issue #51). The bucket carries a lock rule, so an anchor can't be
+  // deleted or overwritten; Schmug creates both before the first deploy.
+  "r2_buckets": [{ "binding": "ANCHORS", "bucket_name": "wf-anchors" }],
+  // DOC (issue #86): one DocDO per live doc, named `${room}:${doc}`; its snapshots live in its own SQLite, chunked.
+  // code_update_strategy (issue #79): "deferred" waits for a RoomDO/AgentDO to hibernate before applying new code,
+  // so a merge doesn't force-cut a live room WebSocket the way "immediate" might (its WebSocket handling is
+  // undocumented). max_delay 60 bounds that wait well under wrangler's own default — config-schema.json:
+  // "Maximum time, in seconds, to wait for Durable Objects to hibernate. Defaults to 300 (5 minutes)" — so a DO
+  // running pre-fix hash-chain or anchor code can't sit beside a new Worker for more than a minute.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "RoomDO" }, { "name": "WORKSPACE", "class_name": "WorkspaceDO" }, { "name": "FIXTURE", "class_name": "FixtureDO" }, { "name": "AGENT", "class_name": "AgentDO" }, { "name": "DOC", "class_name": "DocDO" }],
+    "code_update_strategy": { "mode": "deferred", "max_delay": 60 }
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }, { "tag": "v2", "new_sqlite_classes": ["WorkspaceDO"] }, { "tag": "v3", "new_sqlite_classes": ["FixtureDO"] }, { "tag": "v4", "new_sqlite_classes": ["AgentDO"] }, { "tag": "v5", "new_sqlite_classes": ["DocDO"] }],
+  // Worker Previews (`wrangler preview`, issue #52). A Preview inherits nothing from above, so every binding the code
+  // reads from env is repeated here; scripts/previews-bindings.mjs fails CI when one is missed. Each Preview gets its
+  // own Durable Object namespace, so its rooms never touch production's. Anchors go to a separate bucket. The Access vars
+  // match production's application, which must also list the preview hostnames (see PR #52's setup notes).
+  // WF_FIXTURES is "1" here only: the Friday replay is for dev and previews. ACCESS_SERVICE_TOKENS may be set here only:
+  // the end-to-end suite's service token (e2e/README.md). ACCESS_AUD may add the previews-only Access application's AUD.
+  // AIG_GATEWAY_ID is production's gateway (Schmug, 2026-10-06), so Lark answers in previews and e2e checks its tools
+  // (issue #88). Each call names the preview's own grant in the gateway log, apart from production's.
+  "previews": {
+    "vars": {
+      "ACCESS_TEAM_DOMAIN": "",
+      "ACCESS_AUD": "",
+      "ACCESS_SERVICE_TOKENS": "9fbf3c622408ef079f15058db91234c1.access",
+      "WF_FIXTURES": "1",
+      "AIG_GATEWAY_ID": "wf-app",
+      "AIG_ACCOUNT_ID": "",
+      "AI_PROVIDER": "",
+      "AI_MODEL": "",
+      "LARK_TOOLS": "1",
+      "WF_RP_ID": "work.cortech.online"
+    },
+    "ai": { "binding": "AI" },
+    "r2_buckets": [{ "binding": "ANCHORS", "bucket_name": "wf-anchors-preview" }],
+    // No code_update_strategy here (issue #79): wrangler's config-schema.json only allows "bindings" under
+    // previews.durable_objects (additionalProperties: false) — the platform default (deferred, 300s) applies to
+    // previews regardless, which is fine since a preview is short-lived and disposable.
+    "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "RoomDO" }, { "name": "WORKSPACE", "class_name": "WorkspaceDO" }, { "name": "FIXTURE", "class_name": "FixtureDO" }, { "name": "AGENT", "class_name": "AgentDO" }, { "name": "DOC", "class_name": "DocDO" }] },
+    // traces on here only (issue #79): see the top-level observability comment above.
+    "observability": { "enabled": true, "traces": { "enabled": true } }
+  }
+}

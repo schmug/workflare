@@ -1,0 +1,23 @@
+{
+  // Throwaway spike. Not linked from anywhere. Torn down after the run (see teardown.sh).
+  "name": "wf-spike-longrun",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "containers": [
+    { "class_name": "Sandbox", "image": "docker.io/cloudflare/sandbox:0.12.10", "instance_type": "lite", "max_instances": 6 }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "class_name": "Sandbox", "name": "Sandbox" },
+      { "class_name": "TermRoom", "name": "TERM" },
+      { "class_name": "IdleRoom", "name": "IDLE" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Sandbox", "TermRoom", "IdleRoom"] }
+  ]
+}

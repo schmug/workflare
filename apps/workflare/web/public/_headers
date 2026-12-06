@@ -1,0 +1,5 @@
+# Static asset headers (Workers assets read this file). No page of the app may be framed (issue #84): a framed page could
+# be clickjacked into a passkey approval.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
