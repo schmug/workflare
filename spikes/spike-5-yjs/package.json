@@ -11,7 +11,7 @@
     "yjs": "13.6.33"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.2.8",
+    "@cloudflare/vitest-plugin": "1.10.3",
     "@y/prosemirror": "2.0.0-14",
     "@y/protocols": "1.0.6-rc.1",
     "@y/y": "14.0.0-rc.28",
@@ -21,8 +21,8 @@
     "prosemirror-state": "1.4.4",
     "prosemirror-transform": "1.12.2",
     "prosemirror-view": "1.42.6",
-    "vitest": "4.1.11",
-    "wrangler": "4.141.0"
+    "vitest": "4.1.12",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "undici": "7.30.0"
