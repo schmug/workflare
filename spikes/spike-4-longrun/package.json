@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": { "@cloudflare/sandbox": "0.12.10" },
-  "devDependencies": { "wrangler": "4.138.0", "ws": "^8.18.0" },
+  "devDependencies": { "wrangler": "4.171.0", "ws": "^8.18.0" },
   "overrides": { "undici": "7.30.0" }
 }
