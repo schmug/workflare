@@ -2,3 +2,7 @@
 packages:
   - apps/*
   - packages/*
+
+# Security: cross-spawn <7.1.1 (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh) arrives transitively.
+overrides:
+  cross-spawn: ^7.1.2
